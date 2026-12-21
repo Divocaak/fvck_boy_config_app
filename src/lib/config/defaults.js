@@ -10,6 +10,16 @@ export const LED_STATES = [
     { id: 'IDLE', label: 'Idle' }
 ];
 
+export const LED_INTENSITY_LIMITS = {
+    BUTTON_PRESSED: 60,
+    PENDING: 20,
+    DISCONNECTED: 20,
+    ACTIVE: 40,
+    SELECTED: 30,
+    AVAILABLE: 20,
+    IDLE: 10
+}
+
 const DEFAULT_LAYER_STATES = {
     BUTTON_PRESSED: '#FFFFFF',
     PENDING: '#FFAA00',

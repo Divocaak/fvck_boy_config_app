@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { LED_INTENSITY_LIMITS } from "$lib/config/defaults.js";
+
 export const cloneConfig = (config) => JSON.parse(JSON.stringify(config));
 
 export function hasLedOverride(config, grid, index, layer, state) {
@@ -38,23 +40,31 @@ export function clearOverride(config, { layer, state, grid, leds }) {
     return next;
 }
 
-export function flattenConfig(config) {
-    const leds = {};
+// configEdit.js
+export function flattenConfig(config, { limit = false } = {}) {
+    const states = (s) => (limit ? limitStates(s) : { ...s });
 
+    const leds = {};
     for (const [grid, entries] of Object.entries(config.leds)) {
         leds[grid] = {};
-
         for (const [index, led] of Object.entries(entries)) {
             leds[grid][index] = Object.fromEntries(
-                Object.entries(led.layers ?? {}).map(([layer, { states }]) => [
+                Object.entries(led.layers ?? {}).map(([layer, { states: s }]) => [
                     layer,
-                    { ...states },
+                    states(s),
                 ]),
             );
         }
     }
 
-    return { ...config, leds };
+    const layers = Object.fromEntries(
+        Object.entries(config.layers).map(([layer, { states: s }]) => [
+            layer,
+            { states: states(s) },
+        ]),
+    );
+
+    return { ...config, layers, leds };
 }
 
 export function unflattenConfig(flat) {
@@ -74,3 +84,23 @@ export function unflattenConfig(flat) {
 
     return { ...flat, leds };
 }
+
+export function limitColor(hex, limit) {
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const max = Math.max(...rgb);
+    if (max <= limit) return hex;
+
+    const k = limit / max;
+    return (
+        "#" +
+        rgb.map((c) => Math.round(c * k).toString(16).padStart(2, "0")).join("")
+    );
+}
+
+const limitStates = (states) =>
+    Object.fromEntries(
+        Object.entries(states).map(([state, color]) => [
+            state,
+            limitColor(color, LED_INTENSITY_LIMITS[state]),
+        ]),
+    );

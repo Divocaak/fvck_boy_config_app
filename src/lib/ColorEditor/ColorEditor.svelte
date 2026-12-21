@@ -3,7 +3,12 @@
 
     import { LED_STATES, GRID_CONFIG } from "$lib/config/defaults.js";
     import { getLedColor } from "$lib/config/config.js";
-    import { setColor, clearOverride, hasLedOverride, flattenConfig } from "./configEdit.js";
+    import {
+        setColor,
+        clearOverride,
+        hasLedOverride,
+        flattenConfig,
+    } from "./configEdit.js";
     import {
         initialSelection,
         clickSelection,
@@ -71,13 +76,30 @@
     }
 
     function sendToHW() {
-        const json = JSON.stringify(flattenConfig(config), null, 4);
+        const json = JSON.stringify(
+            flattenConfig(config, { limit: true }),
+            null,
+            4,
+        );
         const blob = new Blob([json], { type: "application/json" });
         const url = URL.createObjectURL(blob);
 
         const link = document.createElement("a");
         link.href = url;
         link.download = "controller-config.json";
+        link.click();
+
+        URL.revokeObjectURL(url);
+    }
+
+    function saveProjectFile() {
+        const json = JSON.stringify(flattenConfig(config), null, 4);
+        const blob = new Blob([json], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "controller-config-project.json";
         link.click();
 
         URL.revokeObjectURL(url);
@@ -99,6 +121,9 @@
             />
 
             <button class="send-button" onclick={sendToHW}> Send to HW </button>
+            <button class="send-button" onclick={saveProjectFile}>
+                Save project file (full data)
+            </button>
         </div>
     </Section>
 
