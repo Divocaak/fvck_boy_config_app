@@ -3,7 +3,7 @@ export const CONFIG_VERSION = 3;
 export const LED_STATES = [
     { id: 'BUTTON_PRESSED', label: 'Button pressed', note: "Button press indication" },
     { id: 'PENDING', label: 'Pending', note: "" },
-    /* { id: 'DISCONNECTED', label: 'Disconnected', note: "" }, */
+    /* { id: 'DISCONNECTED', label: 'Disconnected', note: "asdasdasd" }, */
     { id: 'ACTIVE', label: 'Active', note: "Currently playing clip" },
     { id: 'SELECTED', label: 'Selected', note: "Currently selected clip" },
     { id: 'AVAILABLE', label: 'Available', note: "Clip with content" },
