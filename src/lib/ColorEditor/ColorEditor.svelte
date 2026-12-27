@@ -3,12 +3,7 @@
 
     import { LED_STATES, GRID_CONFIG } from "$lib/config/defaults.js";
     import { getLedColor } from "$lib/config/config.js";
-    import {
-        setColor,
-        clearOverride,
-        hasLedOverride,
-        flattenConfig,
-    } from "./configEdit.js";
+    import { setColor, clearOverride, hasLedOverride } from "./configEdit.js";
     import {
         initialSelection,
         clickSelection,
@@ -74,36 +69,6 @@
     function reset() {
         if (!isLayerScope) onChange(clearOverride(config, target));
     }
-
-    function sendToHW() {
-        const json = JSON.stringify(
-            flattenConfig(config, { limit: true }),
-            null,
-            4,
-        );
-        const blob = new Blob([json], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "controller-config.json";
-        link.click();
-
-        URL.revokeObjectURL(url);
-    }
-
-    function saveProjectFile() {
-        const json = JSON.stringify(flattenConfig(config), null, 4);
-        const blob = new Blob([json], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "controller-config-project.json";
-        link.click();
-
-        URL.revokeObjectURL(url);
-    }
 </script>
 
 <div class="editor">
@@ -119,11 +84,6 @@
                 options={LAYERS}
                 bind:value={layer}
             />
-
-            <button class="send-button" onclick={sendToHW}> Send to HW </button>
-            <button class="send-button" onclick={saveProjectFile}>
-                Save project file (full data)
-            </button>
         </div>
     </Section>
 
@@ -239,22 +199,5 @@
         .workspace {
             grid-template-columns: 1fr;
         }
-    }
-
-    .send-button {
-        align-self: flex-end;
-        padding: 10px 18px;
-        border: 1px solid #444;
-        border-radius: 7px;
-        color: white;
-        background: #303030;
-        font: inherit;
-        font-size: 12px;
-        cursor: pointer;
-        transition: background 0.2s;
-    }
-
-    .send-button:hover {
-        background: #454545;
     }
 </style>

@@ -1,30 +1,88 @@
 <script>
   // @ts-nocheck
-
   import ColorEditor from "$lib/ColorEditor/ColorEditor.svelte";
   import { createDefaultConfig } from "$lib/config/config.js";
+  import { onMount } from "svelte";
+  import {
+    detectController,
+    sendConfiguration,
+  } from "$lib/services/hardware.js";
+  import {
+    generateHardwareConfig,
+    generateProjectConfig,
+    serializeConfig,
+  } from "$lib/config/generateConfig.js";
 
   let config = $state(createDefaultConfig());
+  const handleConfigChange = (nextConfig) => (config = nextConfig);
 
-  function updateConfig(next) {
-    config = next;
+  let controller = $state(null);
+  let sending = $state(false);
+  let sendStatus = $state("");
+
+  async function refreshController() {
+    try {
+      controller = await detectController();
+    } catch (error) {
+      console.error("Controller detection failed:", error);
+      controller = null;
+    }
   }
+
+  async function sendToHW() {
+    if (!controller || sending) return;
+    sending = true;
+    sendStatus = "";
+    try {
+      const configData = generateHardwareConfig(config);
+      await sendConfiguration(configData);
+      sendStatus = "Configuration successfully sent to FVCK_BOY.";
+    } catch (error) {
+      sendStatus = String(error);
+      console.error(error);
+    } finally {
+      sending = false;
+    }
+  }
+
+  function saveProjectFile() {
+    const json = serializeConfig(generateProjectConfig(config));
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "controller-config-project.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  onMount(() => {
+    refreshController();
+    const interval = setInterval(refreshController, 2000);
+    return () => clearInterval(interval);
+  });
 </script>
 
 <main>
+  <div class="hardware-controls">
+    <span class="status-connected">
+      FVCK_BOY {controller ? "connected" : "not connected"}
+    </span>
+    <button onclick={sendToHW} disabled={!controller || sending}>
+      {sending ? "Sending..." : "Send to HW"}
+    </button>
+    <button onclick={saveProjectFile}>Save project file</button>
+    {#if sendStatus}<p>{sendStatus}</p>{/if}
+  </div>
+
   <header>
     <div>
       <span class="eyebrow">FVCK BOY</span>
       <h1>Controller Config</h1>
     </div>
-
-    <span class="status">
-      <i></i>
-      Offline editor
-    </span>
   </header>
 
-  <ColorEditor {config} onChange={updateConfig} />
+  <ColorEditor {config} onChange={handleConfigChange} />
 </main>
 
 <style>
@@ -68,18 +126,7 @@
     letter-spacing: 3px;
   }
 
-  .status {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    color: #999;
-    font-size: 12px;
-  }
-
-  .status i {
-    width: 7px;
-    height: 7px;
-    background: #e6a84b;
-    border-radius: 50%;
+  .hardware-controls {
+    background: white;
   }
 </style>
